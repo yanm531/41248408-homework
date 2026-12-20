@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+]<!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8" />
@@ -389,6 +389,61 @@
     .nav-links a:hover::after,
     .nav-links a:focus-visible::after {
       transform: scaleX(1);
+    }
+
+
+    /* BGM 開關：放在既有導覽列內，不使用浮動定位、不遮擋頁面 */
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: clamp(10px, 1.8vw, 20px);
+    }
+
+    .bgm-toggle {
+      display: inline-flex;
+      flex: 0 0 auto;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 34px;
+      padding: 7px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-control);
+      background-color: var(--bg-surface);
+      color: var(--ink-muted);
+      font: inherit;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      transition:
+        background-color 0.3s var(--ease-expo),
+        border-color 0.3s var(--ease-expo),
+        color 0.3s var(--ease-expo),
+        transform 0.3s var(--ease-expo);
+    }
+
+    .bgm-toggle:hover,
+    .bgm-toggle:focus-visible {
+      border-color: var(--accent-orange);
+      color: var(--ink-primary);
+      transform: translateY(-1px);
+    }
+
+    .bgm-toggle[aria-pressed="true"] {
+      border-color: var(--ink-primary);
+      background-color: var(--ink-primary);
+      color: var(--bg-surface);
+    }
+
+    .bgm-toggle svg {
+      width: 16px;
+      height: 16px;
+      flex: 0 0 16px;
+    }
+
+    .bgm-toggle__label {
+      white-space: nowrap;
     }
 
     /* ==========================================================================
@@ -1081,8 +1136,45 @@ word-spacing: 0.5em;
     }
 
     @media (max-width: 600px) {
+      .nav-inner {
+        gap: 10px;
+      }
+
+      .brand-logo {
+        gap: 7px;
+        font-size: clamp(0.95rem, 4.2vw, 1.15rem);
+        letter-spacing: 0.04em;
+      }
+
+      .nav-actions {
+        gap: 8px;
+      }
+
       .nav-links {
-        gap: 18px;
+        gap: clamp(10px, 3vw, 14px);
+      }
+
+      .nav-links a {
+        font-size: 0.8rem;
+      }
+
+      .bgm-toggle {
+        width: 34px;
+        height: 34px;
+        min-height: 34px;
+        padding: 0;
+      }
+
+      .bgm-toggle__label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
       }
 
       .works-grid {
@@ -1163,11 +1255,26 @@ word-spacing: 0.5em;
         <span>7UAKI's Portfolio</span>
       </a>
 
-      <nav aria-label="主導覽">
+      <nav class="nav-actions" aria-label="主導覽與音樂控制">
         <ul class="nav-links">
           <li><a href="#works">WORK</a></li>
           <li><a href="#contact">CONTACT</a></li>
         </ul>
+        <button
+          type="button"
+          class="bgm-toggle"
+          id="bgmToggle"
+          aria-label="開啟背景音樂"
+          aria-pressed="false"
+          title="開啟背景音樂"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+            <path d="M16 9a5 5 0 0 1 0 6" />
+            <path d="M19 6a9 9 0 0 1 0 12" />
+          </svg>
+          <span class="bgm-toggle__label" id="bgmToggleText">BGM OFF</span>
+        </button>
       </nav>
     </div>
   </header>
@@ -1631,11 +1738,75 @@ word-spacing: 0.5em;
     </div>
   </div>
 
+  <!-- 背景音樂：同資料夾 bgm.mp3；使用者按下按鈕後才播放 -->
+  <audio id="siteBgm" loop preload="none">
+    <source src="bgm.mp3" type="audio/mpeg" />
+  </audio>
+
   <script>
     (function () {
       "use strict";
 
       const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+
+      /* 背景音樂：循環播放，由使用者透過導覽列按鈕開啟或關閉 */
+      const siteBgm = document.getElementById("siteBgm");
+      const bgmToggle = document.getElementById("bgmToggle");
+      const bgmToggleText = document.getElementById("bgmToggleText");
+
+      function updateBgmControl(isPlaying, error = false) {
+        if (!bgmToggle) return;
+
+        bgmToggle.setAttribute("aria-pressed", String(isPlaying));
+        bgmToggle.setAttribute(
+          "aria-label",
+          error
+            ? "背景音樂載入失敗，請確認 bgm.mp3"
+            : (isPlaying ? "關閉背景音樂" : "開啟背景音樂")
+        );
+        bgmToggle.title = error
+          ? "找不到 bgm.mp3，請確認音檔位置"
+          : (isPlaying ? "關閉背景音樂" : "開啟背景音樂");
+
+        if (bgmToggleText) {
+          bgmToggleText.textContent = error
+            ? "BGM ERROR"
+            : (isPlaying ? "BGM ON" : "BGM OFF");
+        }
+      }
+
+      if (siteBgm && bgmToggle) {
+        siteBgm.volume = 0.35;
+        updateBgmControl(false);
+
+        bgmToggle.addEventListener("click", async function () {
+          if (siteBgm.paused) {
+            try {
+              await siteBgm.play();
+              updateBgmControl(true);
+            } catch (error) {
+              updateBgmControl(false, true);
+              console.warn("背景音樂無法播放，請確認 bgm.mp3 是否存在且格式正確。", error);
+            }
+          } else {
+            siteBgm.pause();
+            updateBgmControl(false);
+          }
+        });
+
+        siteBgm.addEventListener("play", function () {
+          updateBgmControl(true);
+        });
+
+        siteBgm.addEventListener("pause", function () {
+          updateBgmControl(false);
+        });
+
+        siteBgm.addEventListener("error", function () {
+          updateBgmControl(false, true);
+        });
+      }
 
       /* Hero 標題下方：藝術家名言垂直跑馬燈（每句至少保留約 6.5 秒閱讀時間） */
       const heroQuoteLine = document.getElementById("heroQuoteLine");
@@ -2021,5 +2192,8 @@ word-spacing: 0.5em;
       }
     })();
   </script>
+
+
+
 </body>
 </html>
